@@ -74,7 +74,7 @@ make_baseline_forecast <- function(
         # prepare -1 horizon predictions
         dplyr::bind_rows(
           epi_df |>
-            tidyr::drop_na(.data$observation) |>
+            tidyr::drop_na("observation") |>
             dplyr::slice_max(.data$time_value) |>
             dplyr::transmute(
               forecast_date = reference_date,
@@ -104,7 +104,7 @@ make_baseline_forecast <- function(
       target = target_name,
       output_type = "quantile"
     ) |>
-    tidyr::drop_na(.data$output_type_id) |>
+    tidyr::drop_na("output_type_id") |>
     dplyr::arrange(.data$target, .data$horizon, .data$location) |>
     dplyr::select(
       "reference_date",
