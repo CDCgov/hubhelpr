@@ -1,53 +1,68 @@
-make_baseline_forecasts <- function(source_hub) {
-  base_hub_path <- fs::path(withr::local_tempdir(), "covidhub")
-  fs::dir_copy(source_hub, base_hub_path)
+baseline_reference_date <- as.Date("2026-04-18")
+baseline_n_quantiles <- 23L
 
-  reference_date <- as.Date("2026-04-18")
-  output_path <- fs::path(
-    base_hub_path,
-    "model-output",
-    "CovidHub-baseline",
-    "2026-04-18-CovidHub-baseline.csv"
-  )
-
-  if (fs::file_exists(output_path)) {
-    fs::file_delete(output_path)
-  }
-
-  hubhelpr::generate_hub_baseline(
-    base_hub_path,
-    reference_date,
-    "covid",
-    output_format = "csv"
-  )
-  forecasttools::read_tabular(output_path)
+local_covid_hub <- function(
+  source_hub = example_cfa_hub,
+  env = parent.frame()
+) {
+  hub_path <- fs::path(withr::local_tempdir(.local_envir = env), "covidhub")
+  fs::dir_copy(source_hub, hub_path)
+  return(hub_path)
 }
 
-test_that("baseline hindcasts have the correct target date", {
-  reference_date <- as.Date("2026-04-18")
-  forecasts <- make_baseline_forecasts(example_cfa_hub)
-  expect_all_equal(as.Date(forecasts$reference_date), reference_date)
-  expect_setequal(forecasts$horizon, -1:3)
+baseline_output_path <- function(
+  hub_path,
+  reference_date = baseline_reference_date,
+  output_format = "csv"
+) {
+  fs::path(
+    hub_path,
+    "model-output",
+    "CovidHub-baseline",
+    glue::glue("{reference_date}-CovidHub-baseline"),
+    ext = output_format
+  )
+}
+
+make_baseline_forecasts <- function(
+  source_hub = example_cfa_hub,
+  reference_date = baseline_reference_date,
+  ...
+) {
+  hub_path <- fs::path(withr::local_tempdir(), "covidhub")
+  fs::dir_copy(source_hub, hub_path)
+
+  generate_hub_baseline(
+    hub_path,
+    reference_date,
+    "covid",
+    output_format = "csv",
+    ...
+  )
+  forecasttools::read_tabular(baseline_output_path(hub_path, reference_date))
+}
+
+baseline_forecasts <- make_baseline_forecasts()
+
+test_that("baseline forecasts have the correct reference and target dates", {
+  expect_all_equal(
+    as.Date(baseline_forecasts$reference_date),
+    baseline_reference_date
+  )
+  expect_setequal(baseline_forecasts$horizon, -1:3)
   expect_equal(
-    as.Date(forecasts$target_end_date),
-    reference_date + 7L * forecasts$horizon
+    as.Date(baseline_forecasts$target_end_date),
+    baseline_reference_date + 7L * baseline_forecasts$horizon
   )
 })
-test_that("all forecasts are finite", {
-  reference_date <- as.Date("2026-04-18")
-  forecasts <- make_baseline_forecasts(example_cfa_hub)
-  expect_all_true(is.finite(forecasts$value))
+
+test_that("all baseline forecasts are finite", {
+  expect_all_true(is.finite(baseline_forecasts$value))
 })
 
-test_that("hindcasts unique value per quantile and in total 23 quantiles", {
-  reference_date <- as.Date("2026-04-18")
-  forecasts <- make_baseline_forecasts(example_cfa_hub)
-  hindcasts <- dplyr::filter(forecasts, horizon == -1L)
-
-  # check all forecasts (including hindcasts) are finite
-  expect_all_true(is.finite(forecasts$value))
-
-  checks <- hindcasts |>
+test_that("baseline hindcasts repeat one value across every quantile", {
+  checks <- baseline_forecasts |>
+    dplyr::filter(horizon == -1L) |>
     dplyr::group_by(location, target) |>
     dplyr::summarise(
       quantile_count = dplyr::n_distinct(output_type_id),
@@ -55,19 +70,12 @@ test_that("hindcasts unique value per quantile and in total 23 quantiles", {
       .groups = "drop"
     )
 
-  expect_all_equal(checks$quantile_count, 23L)
+  expect_all_equal(checks$quantile_count, baseline_n_quantiles)
   expect_all_equal(checks$value_count, 1L)
 })
 
-# now a final check that guarantees all predicted quantiles do not cross for each group of forecasts:
-
 test_that("baseline quantiles are nondecreasing", {
-  reference_date <- as.Date("2026-04-18")
-  forecasts <- make_baseline_forecasts(example_cfa_hub)
-
-  expect_all_true(is.finite(forecasts$value))
-
-  ordered <- forecasts |>
+  ordered <- baseline_forecasts |>
     dplyr::mutate(quantile_level = as.numeric(output_type_id))
   expect_false(anyNA(ordered$quantile_level))
 
@@ -88,13 +96,15 @@ test_that("baseline quantiles are nondecreasing", {
 
   expect_all_true(checks$multiple_quantiles)
   expect_all_true(checks$nondecreasing)
+})
 
+test_that("baseline covers the expected locations and rows", {
   expected_n_locations <- c(
     "wk inc covid hosp" = 53L,
     "wk inc covid prop ed visits" = 51L
   )
 
-  counts <- forecasts |>
+  counts <- baseline_forecasts |>
     dplyr::group_by(target) |>
     dplyr::summarise(
       n_locations = dplyr::n_distinct(location),
@@ -105,10 +115,65 @@ test_that("baseline quantiles are nondecreasing", {
   expect_setequal(counts$target, names(expected_n_locations))
   expected <- unname(expected_n_locations[counts$target])
 
-  tasks <- hubhelpr::get_hub_tasks(example_cfa_hub)
+  tasks <- get_hub_tasks(example_cfa_hub)
   n_horizons <- dplyr::n_distinct(tasks$horizon)
 
   expect_equal(counts$n_locations, expected)
-  expect_equal(counts$n_rows, expected * n_horizons * 23L)
-  expect_equal(nrow(forecasts), sum(expected_n_locations) * n_horizons * 23L)
+  expect_equal(counts$n_rows, expected * n_horizons * baseline_n_quantiles)
+  expect_equal(
+    nrow(baseline_forecasts),
+    sum(expected_n_locations) * n_horizons * baseline_n_quantiles
+  )
+})
+
+test_that("generate_hub_baseline() abides by the targets argument", {
+  one_target <- "wk inc covid hosp"
+  forecasts <- make_baseline_forecasts(targets = one_target)
+
+  expect_setequal(forecasts$target, one_target)
+})
+
+test_that("generate_hub_baseline() errors on an unsupported target", {
+  hub_path <- local_covid_hub()
+
+  expect_error(
+    generate_hub_baseline(
+      hub_path,
+      baseline_reference_date,
+      "covid",
+      targets = "wk inc covid nonsense",
+      output_format = "csv"
+    ),
+    "Requested targets not found"
+  )
+  expect_false(fs::file_exists(baseline_output_path(hub_path)))
+})
+
+test_that("generate_hub_baseline() replaces an existing output in place", {
+  hub_path <- local_covid_hub()
+  output_path <- baseline_output_path(hub_path)
+
+  fs::dir_create(fs::path_dir(output_path))
+  forecasttools::write_tabular(
+    head(baseline_forecasts, 5),
+    output_path
+  )
+  expect_identical(
+    nrow(forecasttools::read_tabular(output_path)),
+    5L
+  )
+
+  expect_no_error(
+    generate_hub_baseline(
+      hub_path,
+      baseline_reference_date,
+      "covid",
+      output_format = "csv"
+    )
+  )
+
+  expect_equal(
+    forecasttools::read_tabular(output_path),
+    baseline_forecasts
+  )
 })
