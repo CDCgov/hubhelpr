@@ -1,4 +1,16 @@
-# hubhelpr 0.1.0.9000
+# hubhelpr 0.3.0.9000
+
+## Breaking Changes
+
+- `get_hubverse_format_nssp_data()` no longer accepts `base_hub_path`, so please remove it from the calls.
+- `get_hubverse_format_nhsn_data()` and `get_hubverse_format_nssp_data()` now require `as_of` to be a single, non-missing `Date` object. Defaults to today's date (convert character dates with `as.Date()` before calling these).
+
+## Behaviour Changes
+
+- `write_viz_target_data()` now drops rows where observations are missing (rather than add them as NA), via a new `drop_missing_observations` argument defaulting to `TRUE`. Previously, nothing in the visualization path filtered missing values, so upstream nulls were written straight into the `weekly-summaries` observed data files. Only observed data files are affected; the forecast, map, and webtext outputs are unchanged. One can set the argument to `FALSE` to restore the previous behaviour.
+- N.B.: `drop_leading_missing_observations()`, which is used when building hub target data, is unrelated; this trims only the missing weeks before a location's first real observation, so trailing and interior gaps reached the observed data files untouched.
+
+# hubhelpr 0.2.0
 
 ## Breaking Changes
 
