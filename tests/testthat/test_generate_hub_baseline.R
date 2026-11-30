@@ -26,7 +26,7 @@ make_baseline_forecasts <- function(source_hub) {
 test_that("baseline hindcasts have the correct target date", {
   reference_date <- as.Date("2026-04-18")
   forecasts <- make_baseline_forecasts(example_cfa_hub)
-  expect_true(all(as.Date(forecasts$reference_date) == reference_date))
+  expect_all_equal(as.Date(forecasts$reference_date), reference_date)
   expect_setequal(forecasts$horizon, -1:3)
   expect_equal(
     as.Date(forecasts$target_end_date),
@@ -36,7 +36,7 @@ test_that("baseline hindcasts have the correct target date", {
 test_that("all forecasts are finite", {
   reference_date <- as.Date("2026-04-18")
   forecasts <- make_baseline_forecasts(example_cfa_hub)
-  expect_true(all(is.finite(forecasts$value)))
+  expect_all_true(is.finite(forecasts$value))
 })
 
 test_that("hindcasts unique value per quantile and in total 23 quantiles", {
@@ -45,7 +45,7 @@ test_that("hindcasts unique value per quantile and in total 23 quantiles", {
   hindcasts <- dplyr::filter(forecasts, horizon == -1L)
 
   # check all forecasts (including hindcasts) are finite
-  expect_true(all(is.finite(forecasts$value)))
+  expect_all_true(is.finite(forecasts$value))
 
   checks <- hindcasts |>
     dplyr::group_by(location, target) |>
@@ -55,8 +55,8 @@ test_that("hindcasts unique value per quantile and in total 23 quantiles", {
       .groups = "drop"
     )
 
-  expect_true(all(checks$quantile_count == 23L))
-  expect_true(all(checks$value_count == 1L))
+  expect_all_equal(checks$quantile_count, 23L)
+  expect_all_equal(checks$value_count, 1L)
 })
 
 # now a final check that guarantees all predicted quantiles do not cross for each group of forecasts:
@@ -65,7 +65,7 @@ test_that("baseline quantiles are nondecreasing", {
   reference_date <- as.Date("2026-04-18")
   forecasts <- make_baseline_forecasts(example_cfa_hub)
 
-  expect_true(all(is.finite(forecasts$value)))
+  expect_all_true(is.finite(forecasts$value))
 
   ordered <- forecasts |>
     dplyr::mutate(quantile_level = as.numeric(output_type_id))
@@ -86,8 +86,8 @@ test_that("baseline quantiles are nondecreasing", {
       .groups = "drop"
     )
 
-  expect_true(all(checks$multiple_quantiles))
-  expect_true(all(checks$nondecreasing))
+  expect_all_true(checks$multiple_quantiles)
+  expect_all_true(checks$nondecreasing)
 
   expected_n_locations <- c(
     "wk inc covid hosp" = 53L,

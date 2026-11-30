@@ -65,16 +65,21 @@ test_that("generate_hub_ensemble() overwrites an existing ensemble on request", 
   )
 })
 
-test_that("ensemble is correctly dated, and quantiles are monotone. Lastly, all locations and targets are accounted for", {
-  hub_path <- fs::path(withr::local_tempdir(), "covidhub")
-  fs::dir_copy(example_cfa_hub, hub_path)
-  reference_date <- as.Date("2026-04-18")
+ensemble_reference_date <- as.Date("2026-04-18")
+
+make_ensemble_forecasts <- function(
+  source_hub = example_cfa_hub,
+  reference_date = ensemble_reference_date,
+  env = parent.frame()
+) {
+  hub_path <- fs::path(withr::local_tempdir(.local_envir = env), "covidhub")
+  fs::dir_copy(source_hub, hub_path)
 
   output_path <- fs::path(
     hub_path,
     "model-output",
     "CovidHub-ensemble",
-    "2026-04-18-CovidHub-ensemble.parquet"
+    glue::glue("{reference_date}-CovidHub-ensemble.parquet")
   )
   if (fs::file_exists(output_path)) {
     fs::file_delete(output_path)
@@ -88,16 +93,31 @@ test_that("ensemble is correctly dated, and quantiles are monotone. Lastly, all 
   )
 
   expect_true(fs::file_exists(output_path))
-  forecasts <- forecasttools::read_tabular(output_path)
+  forecasttools::read_tabular(output_path)
+}
+
+test_that("ensemble forecasts are finite", {
+  forecasts <- make_ensemble_forecasts()
 
   expect_gt(nrow(forecasts), 0L)
-  expect_true(all(is.finite(forecasts$value)))
+  expect_all_true(is.finite(forecasts$value))
+})
 
-  expect_true(all(as.Date(forecasts$reference_date) == reference_date))
+test_that("ensemble forecasts are correctly dated", {
+  forecasts <- make_ensemble_forecasts()
+
+  expect_all_equal(
+    as.Date(forecasts$reference_date),
+    ensemble_reference_date
+  )
   expect_equal(
     as.Date(forecasts$target_end_date),
-    reference_date + 7L * forecasts$horizon
+    ensemble_reference_date + 7L * forecasts$horizon
   )
+})
+
+test_that("ensemble quantiles are nondecreasing", {
+  forecasts <- make_ensemble_forecasts()
 
   quantiles <- forecasts |>
     dplyr::mutate(
@@ -114,6 +134,33 @@ test_that("ensemble is correctly dated, and quantiles are monotone. Lastly, all 
       .groups = "drop"
     )
 
-  expect_true(all(checks$multiple_quantiles))
-  expect_true(all(checks$nondecreasing))
+  expect_all_true(checks$multiple_quantiles)
+  expect_all_true(checks$nondecreasing)
+})
+
+test_that("ensemble covers the expected locations and targets", {
+  forecasts <- make_ensemble_forecasts()
+
+  expected_n_locations <- c(
+    "wk inc covid hosp" = 52L,
+    "wk inc covid prop ed visits" = 46L
+  )
+
+  counts <- forecasts |>
+    dplyr::group_by(target) |>
+    dplyr::summarise(
+      n_locations = dplyr::n_distinct(location),
+      .groups = "drop"
+    )
+
+  expect_setequal(counts$target, names(expected_n_locations))
+  expect_equal(
+    counts$n_locations,
+    unname(expected_n_locations[counts$target])
+  )
+
+  quantile_counts <- forecasts |>
+    dplyr::count(location, target, horizon, name = "n_quantiles")
+
+  expect_all_equal(quantile_counts$n_quantiles, 23L)
 })
