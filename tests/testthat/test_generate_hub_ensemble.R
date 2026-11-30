@@ -64,3 +64,103 @@ test_that("generate_hub_ensemble() overwrites an existing ensemble on request", 
     expected_ensemble
   )
 })
+
+ensemble_reference_date <- as.Date("2026-04-18")
+
+make_ensemble_forecasts <- function(
+  source_hub = example_cfa_hub,
+  reference_date = ensemble_reference_date,
+  env = parent.frame()
+) {
+  hub_path <- fs::path(withr::local_tempdir(.local_envir = env), "covidhub")
+  fs::dir_copy(source_hub, hub_path)
+
+  output_path <- fs::path(
+    hub_path,
+    "model-output",
+    "CovidHub-ensemble",
+    glue::glue("{reference_date}-CovidHub-ensemble.parquet")
+  )
+  if (fs::file_exists(output_path)) {
+    fs::file_delete(output_path)
+  }
+
+  generate_hub_ensemble(
+    hub_path,
+    reference_date,
+    "covid",
+    output_format = "parquet"
+  )
+
+  expect_true(fs::file_exists(output_path))
+  forecasttools::read_tabular(output_path)
+}
+
+test_that("ensemble forecasts are finite", {
+  forecasts <- make_ensemble_forecasts()
+
+  expect_gt(nrow(forecasts), 0L)
+  expect_all_true(is.finite(forecasts$value))
+})
+
+test_that("ensemble forecasts are correctly dated", {
+  forecasts <- make_ensemble_forecasts()
+
+  expect_all_equal(
+    as.Date(forecasts$reference_date),
+    ensemble_reference_date
+  )
+  expect_equal(
+    as.Date(forecasts$target_end_date),
+    ensemble_reference_date + 7L * forecasts$horizon
+  )
+})
+
+test_that("ensemble quantiles are nondecreasing", {
+  forecasts <- make_ensemble_forecasts()
+
+  quantiles <- forecasts |>
+    dplyr::mutate(
+      quantile_level = as.numeric(as.character(output_type_id))
+    )
+  expect_false(anyNA(quantiles$quantile_level))
+
+  checks <- quantiles |>
+    dplyr::group_by(location, target, horizon, target_end_date) |>
+    dplyr::arrange(quantile_level, .by_group = TRUE) |>
+    dplyr::summarise(
+      multiple_quantiles = dplyr::n_distinct(quantile_level) > 1L,
+      nondecreasing = all(diff(value) >= 0),
+      .groups = "drop"
+    )
+
+  expect_all_true(checks$multiple_quantiles)
+  expect_all_true(checks$nondecreasing)
+})
+
+test_that("ensemble covers the expected locations and targets", {
+  forecasts <- make_ensemble_forecasts()
+
+  expected_n_locations <- c(
+    "wk inc covid hosp" = 52L,
+    "wk inc covid prop ed visits" = 46L
+  )
+
+  counts <- forecasts |>
+    dplyr::group_by(target) |>
+    dplyr::summarise(
+      n_locations = dplyr::n_distinct(location),
+      .groups = "drop"
+    )
+
+  expect_setequal(counts$target, names(expected_n_locations))
+  expect_equal(
+    counts$n_locations,
+    unname(expected_n_locations[counts$target])
+  )
+
+  quantile_counts <- forecasts |>
+    dplyr::count(location, target, horizon, name = "n_quantiles")
+
+  expect_all_equal(quantile_counts$n_quantiles, 23L)
+})
