@@ -11,7 +11,8 @@ generate_hub_baseline(
   disease,
   targets = NULL,
   as_of = "latest",
-  output_format = "csv"
+  output_format = "csv",
+  overwrite_existing = FALSE
 )
 }
 \arguments{
@@ -33,6 +34,13 @@ most recent available vintage. Default "latest".}
 
 \item{output_format}{Character, output file format.
 One of "csv", "tsv", or "parquet". Default: "csv".}
+
+\item{overwrite_existing}{Logical. If TRUE,
+regenerate the baseline even when a baseline file
+for \code{reference_date} is already present in the hub.
+If FALSE (default), error in that case, since the
+existing baseline has (typically) already been
+reviewed and merged.}
 }
 \value{
 NULL. Writes baseline forecast file to hub's
