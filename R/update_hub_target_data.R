@@ -247,6 +247,12 @@ get_hubverse_format_nssp_data <- function(
 #' @param start_date_nssp Earliest week-ending date to
 #' include in the NSSP (ED visit) target dataset.
 #' Default `NULL` (include all available data).
+#' @param end_date_nhsn Latest week-ending date to
+#' include in the NHSN (admissions) target dataset.
+#' Default `NULL` (include all available data).
+#' @param end_date_nssp Latest week-ending date to
+#' include in the NSSP (ED visit) target dataset.
+#' Default `NULL` (include all available data).
 #' @param excluded_locations NULL, character vector, or
 #' named list of US state/territory abbreviations to
 #' exclude. If a character vector, locations are excluded
@@ -271,6 +277,8 @@ update_hub_target_data <- function(
   as_of = lubridate::today(),
   start_date_nhsn = NULL,
   start_date_nssp = NULL,
+  end_date_nhsn = NULL,
+  end_date_nssp = NULL,
   excluded_locations = NULL,
   legacy_file = FALSE,
   overwrite_existing = FALSE
@@ -280,7 +288,8 @@ update_hub_target_data <- function(
   nhsn_data <- get_hubverse_format_nhsn_data(
     disease,
     as_of = as_of,
-    start_date = start_date_nhsn
+    start_date = start_date_nhsn,
+    end_date = end_date_nhsn
   )
 
   assert_data_up_to_date(
@@ -294,7 +303,8 @@ update_hub_target_data <- function(
   nssp_data <- get_hubverse_format_nssp_data(
     disease,
     as_of = as_of,
-    start_date = start_date_nssp
+    start_date = start_date_nssp,
+    end_date = end_date_nssp
   )
 
   assert_data_up_to_date(
