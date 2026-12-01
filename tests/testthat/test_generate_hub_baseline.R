@@ -149,29 +149,51 @@ test_that("generate_hub_baseline() errors on an unsupported target", {
   expect_false(fs::file_exists(baseline_output_path(hub_path)))
 })
 
-test_that("generate_hub_baseline() replaces an existing output in place", {
-  hub_path <- local_covid_hub()
+local_hub_with_baseline <- function(env = parent.frame()) {
+  hub_path <- local_covid_hub(env = env)
   output_path <- baseline_output_path(hub_path)
 
   fs::dir_create(fs::path_dir(output_path))
-  forecasttools::write_tabular(
-    head(baseline_forecasts, 5),
-    output_path
-  )
-  expect_identical(
-    nrow(forecasttools::read_tabular(output_path)),
-    5L
-  )
+  forecasttools::write_tabular(head(baseline_forecasts, 5), output_path)
 
-  expect_no_error(
+  return(hub_path)
+}
+
+test_that("generate_hub_baseline() errors when the baseline already exists", {
+  hub_path <- local_hub_with_baseline()
+  output_path <- baseline_output_path(hub_path)
+  mtime_before <- fs::file_info(output_path)$modification_time
+
+  expect_error(
     generate_hub_baseline(
       hub_path,
       baseline_reference_date,
       "covid",
       output_format = "csv"
-    )
+    ),
+    "already exists"
+  )
+  expect_identical(
+    fs::file_info(output_path)$modification_time,
+    mtime_before
+  )
+})
+
+test_that("generate_hub_baseline() overwrites an existing baseline on request", {
+  hub_path <- local_hub_with_baseline()
+  output_path <- baseline_output_path(hub_path)
+  expect_identical(nrow(forecasttools::read_tabular(output_path)), 5L)
+
+  generate_hub_baseline(
+    hub_path,
+    baseline_reference_date,
+    "covid",
+    output_format = "csv",
+    overwrite_existing = TRUE
   )
 
+  # seed derived from the ref. date; regenerating for same date reproduces
+  # shared forecasts
   expect_equal(
     forecasttools::read_tabular(output_path),
     baseline_forecasts
