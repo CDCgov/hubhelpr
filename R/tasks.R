@@ -72,7 +72,6 @@ targets_from_config <- function(config_tasks) {
 #'
 #' @export
 get_hub_tasks <- function(hub_path, ...) {
-  # direct read over connect_hub() is faster
   config_tasks <- hubUtils::read_config(hub_path, "tasks")
 
   round_ids <- get_round_ids_vec(config_tasks)
