@@ -189,7 +189,7 @@ is_ed_target <- function(target) {
 #' names.
 #' @export
 get_hub_supported_targets <- function(base_hub_path) {
-  targets <- targets_from_config(
+  targets <- targets_from_config_tasks(
     hubUtils::read_config(base_hub_path, "tasks")
   )
 

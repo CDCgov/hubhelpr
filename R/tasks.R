@@ -44,7 +44,7 @@ get_round_ids_vec <- function(config_tasks) {
 #' [`<hub_connection>`][hubData::connect_hub()].
 #' @return Unique target names, as a character vector.
 #' @noRd
-targets_from_config <- function(config_tasks) {
+targets_from_config_tasks <- function(config_tasks) {
   config_tasks$rounds |>
     purrr::map(\(round) round$model_tasks) |>
     purrr::list_flatten() |>
