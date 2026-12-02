@@ -30,6 +30,22 @@ inputs:
     description: "JSON array or object of US state/territory abbreviations to exclude. Array (e.g., '[\"VI\", \"GU\"]') excludes from all targets. Object (e.g., '{\"all\": [\"VI\"], \"wk inc covid hosp\": [\"GU\"]}') supports target-specific exclusions. Defaults to no exclusions."
     required: false
     default: "[]"
+  start_date_nhsn:
+    description: "Earliest week-ending date (YYYY-MM-DD) to include in the NHSN admissions target data. Defaults to empty, which includes all available data."
+    required: false
+    default: ""
+  end_date_nhsn:
+    description: "Latest week-ending date (YYYY-MM-DD) to include in the NHSN admissions target data. Defaults to empty, which includes all available data."
+    required: false
+    default: ""
+  start_date_nssp:
+    description: "Earliest week-ending date (YYYY-MM-DD) to include in the NSSP ED visit target data. Useful for trimming weeks that predate a target, e.g. the NA-valued weeks before RSV was added. Defaults to empty, which includes all available data."
+    required: false
+    default: ""
+  end_date_nssp:
+    description: "Latest week-ending date (YYYY-MM-DD) to include in the NSSP ED visit target data. Defaults to empty, which includes all available data."
+    required: false
+    default: ""
 
 runs:
   using: "composite"
@@ -47,10 +63,18 @@ runs:
           '${{ inputs.excluded_locations }}'
         )
 
+        optional_date <- function(x) {
+          if (nchar(x) == 0) NULL else as.Date(x)
+        }
+
         hubhelpr::update_hub_target_data(
           base_hub_path = "${{ inputs.base_hub_path }}",
           disease = "${{ inputs.disease }}",
           as_of = today,
+          start_date_nhsn = optional_date("${{ inputs.start_date_nhsn }}"),
+          start_date_nssp = optional_date("${{ inputs.start_date_nssp }}"),
+          end_date_nhsn = optional_date("${{ inputs.end_date_nhsn }}"),
+          end_date_nssp = optional_date("${{ inputs.end_date_nssp }}"),
           excluded_locations = excluded_locations,
           legacy_file = as.logical("${{ inputs.legacy_file }}"),
           overwrite_existing = as.logical("${{ inputs.overwrite_existing }}")

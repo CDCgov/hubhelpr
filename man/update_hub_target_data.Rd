@@ -10,6 +10,8 @@ update_hub_target_data(
   as_of = lubridate::today(),
   start_date_nhsn = NULL,
   start_date_nssp = NULL,
+  end_date_nhsn = NULL,
+  end_date_nssp = NULL,
   excluded_locations = NULL,
   legacy_file = FALSE,
   overwrite_existing = FALSE
@@ -28,6 +30,14 @@ date to include in the NHSN (admissions) target dataset.
 Default \code{NULL} (include all available data).}
 
 \item{start_date_nssp}{Earliest week-ending date to
+include in the NSSP (ED visit) target dataset.
+Default \code{NULL} (include all available data).}
+
+\item{end_date_nhsn}{Latest week-ending date to
+include in the NHSN (admissions) target dataset.
+Default \code{NULL} (include all available data).}
+
+\item{end_date_nssp}{Latest week-ending date to
 include in the NSSP (ED visit) target dataset.
 Default \code{NULL} (include all available data).}
 
