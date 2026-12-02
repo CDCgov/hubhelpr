@@ -189,9 +189,9 @@ is_ed_target <- function(target) {
 #' names.
 #' @export
 get_hub_supported_targets <- function(base_hub_path) {
-  targets <- get_hub_tasks(base_hub_path) |>
-    dplyr::distinct(.data$target) |>
-    dplyr::pull()
+  targets <- targets_from_config_tasks(
+    hubUtils::read_config(base_hub_path, "tasks")
+  )
 
   if (length(targets) == 0) {
     cli::cli_abort(
