@@ -1,5 +1,11 @@
 # hubhelpr 0.3.0.9000
 
+## Breaking Changes
+
+- `get_hubverse_format_nssp_data()` no longer accepts `base_hub_path`, so please remove it from the calls.
+- `get_hubverse_format_nhsn_data()` and `get_hubverse_format_nssp_data()` now require `as_of` to be a single, non-missing `Date` object. Defaults to today's date (convert character dates with `as.Date()` before calling these).
+- `generate_hub_baseline()` now errors when a baseline file for `reference_date` is present in the hub (instead of silently overwriting it). A new `overwrite_existing` argument (akin to the one in `generate_hub_ensemble()`), defaulting to `FALSE`, maintains status-quo behavior when `TRUE`.
+
 ## Behaviour Changes
 - `generate_hub_baseline()` now uses a 52-week training lookback when generating baseline forecasts.
 - `write_viz_target_data()` now drops rows where observations are missing (rather than add them as NA), via a new `drop_missing_observations` argument defaulting to `TRUE`. Previously, nothing in the visualization path filtered missing values, so upstream nulls were written straight into the `weekly-summaries` observed data files. Only observed data files are affected; the forecast, map, and webtext outputs are unchanged. One can set the argument to `FALSE` to restore the previous behaviour.

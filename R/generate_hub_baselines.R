@@ -79,7 +79,7 @@ make_baseline_forecast <- function(
         # prepare -1 horizon predictions
         dplyr::bind_rows(
           epi_df |>
-            tidyr::drop_na(.data$observation) |>
+            tidyr::drop_na("observation") |>
             dplyr::slice_max(.data$time_value) |>
             dplyr::transmute(
               forecast_date = reference_date,
@@ -109,7 +109,7 @@ make_baseline_forecast <- function(
       target = target_name,
       output_type = "quantile"
     ) |>
-    tidyr::drop_na(.data$output_type_id) |>
+    tidyr::drop_na("output_type_id") |>
     dplyr::arrange(.data$target, .data$horizon, .data$location) |>
     dplyr::select(
       "reference_date",
@@ -141,6 +141,12 @@ make_baseline_forecast <- function(
 #' most recent available vintage. Default "latest".
 #' @param output_format Character, output file format.
 #' One of "csv", "tsv", or "parquet". Default: "csv".
+#' @param overwrite_existing Logical. If TRUE,
+#' regenerate the baseline even when a baseline file
+#' for `reference_date` is already present in the hub.
+#' If FALSE (default), error in that case, since the
+#' existing baseline has (typically) already been
+#' reviewed and merged.
 #' @return NULL. Writes baseline forecast file to hub's
 #' model-output directory.
 #' @export
@@ -150,7 +156,8 @@ generate_hub_baseline <- function(
   disease,
   targets = NULL,
   as_of = "latest",
-  output_format = "csv"
+  output_format = "csv",
+  overwrite_existing = FALSE
 ) {
   checkmate::assert_choice(disease, choices = c("covid", "rsv"))
   reference_date <- lubridate::as_date(reference_date)
@@ -185,6 +192,14 @@ generate_hub_baseline <- function(
 
   baseline_model_name <- glue::glue("{get_hub_name(disease)}-baseline")
   output_dirpath <- fs::path(base_hub_path, "model-output", baseline_model_name)
+  output_filepath <- fs::path(
+    output_dirpath,
+    glue::glue("{reference_date}-{baseline_model_name}"),
+    ext = output_format
+  )
+
+  assert_empty_or_overwritable(output_filepath, overwrite_existing)
+
   if (!fs::dir_exists(output_dirpath)) {
     fs::dir_create(output_dirpath, recurse = TRUE)
   }
@@ -206,14 +221,7 @@ generate_hub_baseline <- function(
   }) |>
     dplyr::bind_rows()
 
-  forecasttools::write_tabular_file(
-    all_preds,
-    fs::path(
-      output_dirpath,
-      glue::glue("{reference_date}-{baseline_model_name}"),
-      ext = output_format
-    )
-  )
+  forecasttools::write_tabular_file(all_preds, output_filepath)
 
   return(invisible())
 }
