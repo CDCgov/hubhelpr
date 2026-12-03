@@ -143,15 +143,12 @@ load_webtext_template <- function() {
 
 #' Compute the forecast change direction text.
 #'
-#' Compares the forecast median to the last reported value
-#' and returns a human-readable direction string.
-#'
 #' @param forecast_value Numeric, the forecast median value.
 #' @param last_reported_value Numeric, the last reported
 #' observed value.
 #'
-#' @return Character string: "a decrease", "an increase",
-#' or "a similar level".
+#' @return Character string: "decrease to", "increase to",
+#' or "remain at".
 #' @noRd
 compute_change_direction <- function(
   forecast_value,
