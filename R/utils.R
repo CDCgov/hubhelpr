@@ -189,9 +189,9 @@ is_ed_target <- function(target) {
 #' names.
 #' @export
 get_hub_supported_targets <- function(base_hub_path) {
-  targets <- get_hub_tasks(base_hub_path) |>
-    dplyr::distinct(.data$target) |>
-    dplyr::pull()
+  targets <- targets_from_config_tasks(
+    hubUtils::read_config(base_hub_path, "tasks")
+  )
 
   if (length(targets) == 0) {
     cli::cli_abort(
@@ -237,4 +237,27 @@ get_target_data_type <- function(target) {
     is_ed_target(target) ~ "prop_ed",
     TRUE ~ NA_character_
   )
+}
+
+
+#' Error if a file exists and overwriting was not
+#' requested.
+#'
+#' @param path Path to the file that would be written.
+#' @param overwrite_existing Logical. If TRUE, allow an
+#' existing file at `path` to be overwritten. If FALSE,
+#' error when `path` already exists.
+#' @return Invisible NULL. Raises an error if `path`
+#' exists and `overwrite_existing` is FALSE.
+#' @noRd
+assert_empty_or_overwritable <- function(path, overwrite_existing) {
+  if (fs::file_exists(path) && !overwrite_existing) {
+    cli::cli_abort(
+      c(
+        "File already exists: {path}.",
+        "i" = "Use {.arg overwrite_existing = TRUE} to overwrite."
+      )
+    )
+  }
+  return(invisible())
 }

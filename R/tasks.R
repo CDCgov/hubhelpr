@@ -33,6 +33,32 @@ get_round_ids_vec <- function(config_tasks) {
 }
 
 
+#' Get the target names a hub accepts from its tasks configuration.
+#'
+#' Reads the `target` task id of every modeling task. N.B.: [get_hub_tasks()]
+#' also yields these but also expands the full model output grid for every
+#' round (which is extraneous for getting target names).
+#'
+#' @param config_tasks List of Hub tasks, as the output of
+#' [hubUtils::read_config()] or the `config_tasks` attribute of a
+#' [`<hub_connection>`][hubData::connect_hub()].
+#' @return Unique target names, as a character vector.
+#' @noRd
+targets_from_config_tasks <- function(config_tasks) {
+  config_tasks$rounds |>
+    purrr::map(\(round) round$model_tasks) |>
+    purrr::list_flatten() |>
+    purrr::map(\(model_task) {
+      c(
+        model_task$task_ids$target$required,
+        model_task$task_ids$target$optional
+      )
+    }) |>
+    purrr::list_c() |>
+    unique()
+}
+
+
 #' Get a `tibble` of all modeling tasks specified on the Hub.
 #'
 #' @param hub_path Path to the hub root.
@@ -46,8 +72,7 @@ get_round_ids_vec <- function(config_tasks) {
 #'
 #' @export
 get_hub_tasks <- function(hub_path, ...) {
-  hub_con <- hubData::connect_hub(hub_path)
-  config_tasks <- attr(hub_con, "config_tasks")
+  config_tasks <- hubUtils::read_config(hub_path, "tasks")
 
   round_ids <- get_round_ids_vec(config_tasks)
 
@@ -55,12 +80,6 @@ get_hub_tasks <- function(hub_path, ...) {
     hubValidations::expand_model_out_grid(
       config_tasks,
       id,
-      derived_task_ids = "target_end_date",
-      ## hard-coded for now for the hubs we run,
-      ## can be relaxed when
-      ## https://github.com/CDCgov/covid19-forecast-hub/issues/1413
-      ## https://github.com/CDCgov/rsv-forecast-hub/issues/392
-      ## are addressed
       required_vals_only = FALSE,
       force_output_types = FALSE,
       ...

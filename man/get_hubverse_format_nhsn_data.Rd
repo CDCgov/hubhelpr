@@ -16,7 +16,7 @@ get_hubverse_format_nhsn_data(
 \item{disease}{Disease name ("covid" or "rsv").}
 
 \item{as_of}{As-of date of the data pull. Default is
-the system date as determined by \code{\link[lubridate:now]{lubridate::today()}}.}
+the system date as determined by \code{\link[lubridate:today]{lubridate::today()}}.}
 
 \item{start_date}{First week-ending
 date to include for the NHSN dataset. Default value
@@ -33,6 +33,9 @@ in the output. Default is "target_end_date".}
 Data frame with formatted NHSN data.
 }
 \description{
-This function pulls the NHSN hospital admissions data,
-formats and returns it in the hubverse format.
+This function pulls the NHSN hospital admissions
+data, formats and returns it in the hubverse format.
+Missing observations before each location's first
+reported week within the requested date range are
+dropped.
 }

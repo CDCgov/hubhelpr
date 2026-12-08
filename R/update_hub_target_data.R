@@ -61,10 +61,80 @@ merge_target_data <- function(
   return(data)
 }
 
+#' Format raw NHSN HRD data in the hubverse time-series
+#' format.
+#'
+#' For data.cdc.gov pulls and archived NHSN HRD
+#' snapshots so both produce identical target data
+#' rows.
+#'
+#' @param raw_nhsn_data Data frame of NHSN HRD data
+#' with columns `weekendingdate`, `jurisdiction`, and the
+#' disease's admissions column (see
+#' [get_nhsn_col_name()]).
+#' @param disease Disease name ("covid", "rsv", or
+#' "flu").
+#' @param as_of As-of date to record for the rows.
+#' @return Data frame with columns `target_end_date`,
+#' `observation`, `location`, `as_of`, and `target`.
+#' @noRd
+format_nhsn_data_as_hubverse <- function(raw_nhsn_data, disease, as_of) {
+  checkmate::assert_choice(disease, choices = c("covid", "rsv", "flu"))
+  nhsn_col_name <- get_nhsn_col_name(disease)
+
+  return(
+    raw_nhsn_data |>
+      dplyr::mutate(
+        target_end_date = lubridate::as_date(.data$weekendingdate),
+        observation = as.numeric(.data[[nhsn_col_name]]),
+        location = forecasttools::us_location_recode(
+          .data$jurisdiction,
+          "hrd",
+          "code"
+        ),
+        as_of = !!as_of,
+        target = glue::glue("wk inc {disease} hosp")
+      ) |>
+      dplyr::select(tidyselect::all_of(hubverse_ts_req_cols))
+  )
+}
+
+#' Drop missing observations before each series' first
+#' reported value.
+#'
+#' @param data Data frame of time series.
+#' @param date_col Character, name of the date column.
+#' Default "target_end_date".
+#' @param value_col Character, name of the value column.
+#' Default "observation".
+#' @param .by Character vector, names of the columns
+#' identifying a series. Default
+#' `c("as_of", "location", "target")`.
+#' @return `data` without leading missing values.
+#' @noRd
+drop_leading_missing_observations <- function(
+  data,
+  date_col = "target_end_date",
+  value_col = "observation",
+  .by = c("as_of", "location", "target")
+) {
+  return(
+    data |>
+      dplyr::arrange(.data[[date_col]]) |>
+      dplyr::filter_out(
+        dplyr::cumall(is.na(.data[[value_col]])),
+        .by = tidyselect::all_of(.by)
+      )
+  )
+}
+
 #' Get and format NHSN data for a given disease.
 #'
-#' This function pulls the NHSN hospital admissions data,
-#' formats and returns it in the hubverse format.
+#' This function pulls the NHSN hospital admissions
+#' data, formats and returns it in the hubverse format.
+#' Missing observations before each location's first
+#' reported week within the requested date range are
+#' dropped.
 #'
 #' @param disease Disease name ("covid" or "rsv").
 #' @param as_of As-of date of the data pull. Default is
@@ -88,27 +158,15 @@ get_hubverse_format_nhsn_data <- function(
   date_col_name = "target_end_date"
 ) {
   checkmate::assert_choice(disease, choices = c("covid", "rsv", "flu"))
-
-  nhsn_col_name <- get_nhsn_col_name(disease)
-
+  checkmate::assert_date(as_of, len = 1, any.missing = FALSE)
   hubverse_format_nhsn_data <- forecasttools::pull_data_cdc_gov_dataset(
     dataset = "nhsn_hrd_prelim",
-    columns = nhsn_col_name,
+    columns = get_nhsn_col_name(disease),
     start_date = start_date,
     end_date = end_date
   ) |>
-    dplyr::mutate(
-      target_end_date = lubridate::as_date(.data$weekendingdate),
-      observation = as.numeric(.data[[nhsn_col_name]]),
-      location = forecasttools::us_location_recode(
-        .data$jurisdiction,
-        "hrd",
-        "code"
-      ),
-      as_of = !!as_of,
-      target = glue::glue("wk inc {disease} hosp")
-    ) |>
-    dplyr::select(tidyselect::all_of(hubverse_ts_req_cols)) |>
+    format_nhsn_data_as_hubverse(disease, as_of) |>
+    drop_leading_missing_observations() |>
     dplyr::rename(!!date_col_name := "target_end_date")
 
   return(hubverse_format_nhsn_data)
@@ -120,12 +178,8 @@ get_hubverse_format_nhsn_data <- function(
 #' department visit data in hubverse format.
 #'
 #' @param disease Disease name ("covid" or "rsv").
-#' @param base_hub_path Path to the base hub directory.
 #' @param as_of As-of date of the data pull. Default is
 #' the system date as determined by [lubridate::today()].
-#' @param nssp_update_local Logical. Whether to update NSSP
-#' data from local file `auxiliary-data/latest.parquet`
-#' (default: FALSE).
 #' @param start_date First week-ending
 #' date to include for the NSSP dataset. Default value
 #' is NULL (no filtering).
@@ -139,46 +193,23 @@ get_hubverse_format_nhsn_data <- function(
 #' @export
 get_hubverse_format_nssp_data <- function(
   disease,
-  base_hub_path,
   as_of = lubridate::today(),
-  nssp_update_local = FALSE,
   start_date = NULL,
   end_date = NULL,
   date_col_name = "target_end_date"
 ) {
   checkmate::assert_choice(disease, choices = c("covid", "rsv", "flu"))
+  checkmate::assert_date(as_of, len = 1, any.missing = FALSE)
 
   nssp_col_name <- get_nssp_col_name(disease)
 
-  if (nssp_update_local) {
-    nssp_file_path <- fs::path(
-      base_hub_path,
-      "auxiliary-data",
-      "nssp-raw-data",
-      "latest",
-      ext = "parquet"
-    )
-
-    raw_nssp_data <- forecasttools::read_tabular(nssp_file_path) |>
-      dplyr::filter(
-        .data$county == "All",
-        forecasttools::nullable_comparison(.data$week_end, ">=", !!start_date),
-        forecasttools::nullable_comparison(.data$week_end, "<=", !!end_date)
-      ) |>
-      dplyr::select(
-        "week_end",
-        "geography",
-        tidyselect::all_of(nssp_col_name)
-      )
-  } else {
-    raw_nssp_data <- forecasttools::pull_data_cdc_gov_dataset(
-      dataset = "nssp_prop_ed_visits",
-      columns = c(nssp_col_name, "geography"),
-      locations = "All",
-      start_date = start_date,
-      end_date = end_date
-    )
-  }
+  raw_nssp_data <- forecasttools::pull_data_cdc_gov_dataset(
+    dataset = "nssp_prop_ed_visits",
+    columns = c(nssp_col_name, "geography"),
+    locations = "All",
+    start_date = start_date,
+    end_date = end_date
+  )
 
   hubverse_format_nssp_data <- raw_nssp_data |>
     dplyr::mutate(
@@ -210,9 +241,12 @@ get_hubverse_format_nssp_data <- function(
 #' @param disease Disease name ("covid" or "rsv").
 #' @param as_of As-of date of the data pull. Default is
 #' the system date as determined by [lubridate::today()].
-#' @param start_date First week-ending
-#' date to include for the NHSN dataset. Default value
-#' is "2024-11-09".
+#' @param start_date_nhsn Earliest week-ending
+#' date to include in the NHSN (admissions) target dataset.
+#' Default `NULL` (include all available data).
+#' @param start_date_nssp Earliest week-ending date to
+#' include in the NSSP (ED visit) target dataset.
+#' Default `NULL` (include all available data).
 #' @param excluded_locations NULL, character vector, or
 #' named list of US state/territory abbreviations to
 #' exclude. If a character vector, locations are excluded
@@ -222,9 +256,6 @@ get_hubverse_format_nssp_data <- function(
 #' (no exclusions).
 #' @param legacy_file Logical. Whether to write legacy
 #' CSV output (default: FALSE).
-#' @param nssp_update_local Logical. Whether to update NSSP
-#' data from local hub file `auxiliary-data/latest.parquet`
-#' (default: FALSE).
 #' @param overwrite_existing Logical. If TRUE, overwrite
 #' existing rows that share key columns (target_end_date, location,
 #' as_of, target) with the new data. If FALSE (default),
@@ -238,10 +269,10 @@ update_hub_target_data <- function(
   base_hub_path,
   disease,
   as_of = lubridate::today(),
-  start_date = lubridate::as_date("2024-11-09"),
+  start_date_nhsn = NULL,
+  start_date_nssp = NULL,
   excluded_locations = NULL,
   legacy_file = FALSE,
-  nssp_update_local = FALSE,
   overwrite_existing = FALSE
 ) {
   checkmate::assert_choice(disease, choices = c("covid", "rsv"))
@@ -249,7 +280,7 @@ update_hub_target_data <- function(
   nhsn_data <- get_hubverse_format_nhsn_data(
     disease,
     as_of = as_of,
-    start_date = start_date
+    start_date = start_date_nhsn
   )
 
   assert_data_up_to_date(
@@ -262,9 +293,8 @@ update_hub_target_data <- function(
 
   nssp_data <- get_hubverse_format_nssp_data(
     disease,
-    base_hub_path,
     as_of = as_of,
-    nssp_update_local = nssp_update_local
+    start_date = start_date_nssp
   )
 
   assert_data_up_to_date(

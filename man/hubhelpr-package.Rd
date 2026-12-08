@@ -13,6 +13,7 @@ Useful links:
 \itemize{
   \item \url{https://cdcgov.github.io/hubhelpr/}
   \item \url{https://github.com/cdcgov/hubhelpr}
+  \item Report bugs at \url{https://github.com/cdcgov/hubhelpr/issues}
 }
 
 }
@@ -21,6 +22,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Subekshya Bidari \email{zib2@cdc.gov}
   \item Dylan Morris \email{dzl1@cdc.gov}
   \item Trevor Martin \email{upx3@cdc.gov}
 }

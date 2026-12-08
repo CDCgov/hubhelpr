@@ -1,6 +1,6 @@
 Package: hubhelpr
 Title: Helper functions for CDC hubs maintenance
-Version: 0.0.0.9000
+Version: 0.3.0.9000
 Authors@R:
     c(person("Subekshya", "Bidari",
     email = "zib2@cdc.gov",
@@ -15,13 +15,13 @@ Authors@R:
 Description: This package provides functions to help with the maintenance of CDC hubs.
 License: Apache License (>= 2)
 URL: https://cdcgov.github.io/hubhelpr/, https://github.com/cdcgov/hubhelpr
+BugReports: https://github.com/cdcgov/hubhelpr/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Imports:
     checkmate,
     cli,
-    dplyr,
+    dplyr (>= 1.2.0),
     epipredict,
     epiprocess,
     forecasttools,
@@ -49,9 +49,11 @@ Remotes:
     epiprocess=github::cmu-delphi/epiprocess
 Additional_repositories: https://hubverse-org.r-universe.dev
 Suggests:
+    arrow,
     httptest2,
-    testthat (>= 3.0.0),
+    testthat (>= 3.3.0),
     withr
 Depends:
-    R (>= 3.5)
+    R (>= 4.4)
 LazyData: true
+Config/roxygen2/version: 8.1.0

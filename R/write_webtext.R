@@ -182,7 +182,7 @@ compute_change_direction <- function(
 #' @param designation Data frame of per-target model
 #' designation with columns `model_id`, `target`, and
 #' `designated` (logical), typically produced by
-#' [get_model_designation()].
+#' [get_model_designation_as_of()].
 #' @param hub_name Character, hub name.
 #' @param reference_date Date, the reference date.
 #' @param excluded_locations NULL, character vector, or
@@ -307,10 +307,10 @@ compute_target_webtext_values <- function(
 
   # add hospital reporting flag if applicable
   if (is_hosp_target(target)) {
-    normalized <- normalize_excluded_locations(excluded_locations)
-    hosp_exclusions <- if (!is.null(normalized)) {
-      get_target_exclusions(normalized, target)
-    }
+    hosp_exclusions <- get_target_exclusions(
+      normalize_excluded_locations(excluded_locations),
+      target
+    )
     values[["hosp_reporting_flag_text"]] <- check_hospital_reporting_rate(
       reference_date = reference_date,
       disease = disease,
@@ -405,8 +405,9 @@ generate_webtext_block <- function(
     dplyr::distinct(.data$model) |>
     dplyr::pull(.data$model)
 
-  designation <- get_model_designation(
+  designation <- get_model_designation_as_of(
     base_hub_path,
+    reference_date,
     model_ids = contributing_model_ids
   )
 
@@ -540,14 +541,7 @@ write_webtext <- function(
     ext = "md"
   )
 
-  if (fs::file_exists(output_path) && !overwrite_existing) {
-    cli::cli_abort(
-      c(
-        "File already exists: {output_path}.",
-        "i" = "Use {.arg overwrite_existing = TRUE} to overwrite."
-      )
-    )
-  }
+  assert_empty_or_overwritable(output_path, overwrite_existing)
 
   writeLines(web_text, output_path)
   cli::cli_inform("Webtext saved as: {output_path}.")
