@@ -9,6 +9,7 @@
 ## New Features
 
 - `update_hub_target_data()` got `end_date_nhsn` and `end_date_nssp` arguments (`start_date_nhsn` and `start_date_nssp` already present). All of these are passed to `get_hubverse_format_*_data()` and are inputs in the `update-target-data` composite action, which provides the action with a way to handle date-range trimming (e.g.: NA-valued NSSP weeks that predate the addition of RSV).
+- A missing date bound now means "no bound". `get_hubverse_format_nhsn_data()` and `get_hubverse_format_nssp_data()` normalise an `NA` `start_date` or `end_date` to `NULL` before querying, so the composite action can actually pass `as.Date("")` for an unset input. A non-`Date` or multi-element bound still errors.
 
 ## Behaviour Changes
 

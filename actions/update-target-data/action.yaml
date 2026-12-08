@@ -63,18 +63,14 @@ runs:
           '${{ inputs.excluded_locations }}'
         )
 
-        optional_date <- function(x) {
-          if (nchar(x) == 0) NULL else as.Date(x)
-        }
-
         hubhelpr::update_hub_target_data(
           base_hub_path = "${{ inputs.base_hub_path }}",
           disease = "${{ inputs.disease }}",
           as_of = today,
-          start_date_nhsn = optional_date("${{ inputs.start_date_nhsn }}"),
-          start_date_nssp = optional_date("${{ inputs.start_date_nssp }}"),
-          end_date_nhsn = optional_date("${{ inputs.end_date_nhsn }}"),
-          end_date_nssp = optional_date("${{ inputs.end_date_nssp }}"),
+          start_date_nhsn = as.Date("${{ inputs.start_date_nhsn }}"),
+          start_date_nssp = as.Date("${{ inputs.start_date_nssp }}"),
+          end_date_nhsn = as.Date("${{ inputs.end_date_nhsn }}"),
+          end_date_nssp = as.Date("${{ inputs.end_date_nssp }}"),
           excluded_locations = excluded_locations,
           legacy_file = as.logical("${{ inputs.legacy_file }}"),
           overwrite_existing = as.logical("${{ inputs.overwrite_existing }}")
