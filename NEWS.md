@@ -11,6 +11,10 @@
 - `update_hub_target_data()` got `end_date_nhsn` and `end_date_nssp` arguments (`start_date_nhsn` and `start_date_nssp` already present). All of these are passed to `get_hubverse_format_*_data()` and are inputs in the `update-target-data` composite action, which provides the action with a way to handle date-range trimming (e.g.: NA-valued NSSP weeks that predate the addition of RSV).
 - A missing date bound now means "no bound". `get_hubverse_format_nhsn_data()` and `get_hubverse_format_nssp_data()` normalise an `NA` `start_date` or `end_date` to `NULL` before querying, so the composite action can actually pass `as.Date("")` for an unset input. A non-`Date` or multi-element bound still errors.
 
+## Hubs & Infrastructure
+
+- The `update-target-data` composite action now documents its duplicate-run behaviour the same way `generate-baseline` and `generate-ensemble` do. All three already guard on `overwrite_existing`, which defaults to `FALSE` and fails the run rather than opening a duplicate pull request.
+
 ## Behaviour Changes
 
 - `write_viz_target_data()` now drops rows where observations are missing (rather than add them as NA), via a new `drop_missing_observations` argument defaulting to `TRUE`. Previously, nothing in the visualization path filtered missing values, so upstream nulls were written straight into the `weekly-summaries` observed data files. Only observed data files are affected; the forecast, map, and webtext outputs are unchanged. One can set the argument to `FALSE` to restore the previous behaviour.

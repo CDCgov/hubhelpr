@@ -1,5 +1,5 @@
 name: "Update Target Data"
-description: "Within a hub: pull NHSN/NSSP target data, generate hubverse format target data (time series and oracle output formats), and create a pull request if there are changes. Requires R and hubhelpr to be installed beforehand."
+description: "Within a hub: pull NHSN/NSSP target data, generate hubverse format target data (time series and oracle output formats), and create a pull request if there are changes. Fails without creating a pull request if the pull would overwrite target data already present in the hub, unless 'overwrite_existing' is true. Requires R and hubhelpr to be installed beforehand."
 
 inputs:
   disease:
@@ -23,7 +23,7 @@ inputs:
     required: false
     default: "false"
   overwrite_existing:
-    description: "Whether to overwrite existing target data files ('true' or 'false')."
+    description: "Whether to replace target data rows already present in the hub for the same target, location, date, and as-of, e.g. from an earlier run on the same day that has since been merged ('true' or 'false'). Defaults to 'false', which fails the run rather than opening a duplicate pull request."
     required: false
     default: "false"
   excluded_locations:
