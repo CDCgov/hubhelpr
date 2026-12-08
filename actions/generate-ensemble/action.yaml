@@ -1,5 +1,5 @@
 name: "Generate Ensemble Forecast"
-description: "Within a hub: generate ensemble forecasts, commit to a new branch, and create a pull request. Fails without creating a pull request if an ensemble for the reference date is already present in the hub, unless 'overwrite_existing' is set. Requires R and hubhelpr to be installed beforehand."
+description: "Within a hub: generate ensemble forecasts, commit to a new branch, and create a pull request. Fails without creating a pull request if an ensemble for the reference date is already present in the hub, unless 'overwrite_existing' is true. Requires R and hubhelpr to be installed beforehand."
 
 inputs:
   disease:
