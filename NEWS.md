@@ -16,6 +16,11 @@
 - `write_viz_target_data()` now drops rows where observations are missing (rather than add them as NA), via a new `drop_missing_observations` argument defaulting to `TRUE`. Previously, nothing in the visualization path filtered missing values, so upstream nulls were written straight into the `weekly-summaries` observed data files. Only observed data files are affected; the forecast, map, and webtext outputs are unchanged. One can set the argument to `FALSE` to restore the previous behaviour.
 - N.B.: `drop_leading_missing_observations()`, which is used when building hub target data, is unrelated; this trims only the missing weeks before a location's first real observation, so trailing and interior gaps reached the observed data files untouched.
 
+## Performance
+
+- `get_hub_supported_targets()` now reads target names from `tasks.json` instead of expanding the full model output grid for every round, making it roughly 500-1000x faster depending on the hub (on `covid19-forecast-hub`, 8.3s to 0.008s). It returns the same targets as before. This matters because it is called by `generate_hub_baseline()`, `generate_hub_ensemble()`, `write_webtext()`, the model designation functions, and the location exclusion functions.
+- `get_hub_tasks()` now reads the hub config with `hubUtils::read_config()` rather than via `hubData::connect_hub()`..
+
 # hubhelpr 0.2.0
 
 ## Breaking Changes
