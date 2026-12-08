@@ -454,8 +454,8 @@ test_that("drop_leading_missing_observations drops only leading missing values p
   )
 })
 
-# `as.Date("")` is NA, which is how an unset bound 
-# arrives from the composite action. NA must mean 
+# `as.Date("")` is NA, which is how an unset bound
+# arrives from the composite action. NA must mean
 # "no bound", the same as NULL
 test_that("as_optional_date_bound() treats NA as no bound", {
   expect_null(as_optional_date_bound(NULL))

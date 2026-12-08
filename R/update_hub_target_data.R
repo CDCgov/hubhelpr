@@ -131,11 +131,11 @@ drop_leading_missing_observations <- function(
 #' Normalise an optional date bound and treat a missing
 #' value as no bound.
 #'
-#' Callers that build a bound from user input can have 
+#' Callers that build a bound from user input can have
 #' an `NA` rather than `NULL` for "unset", since
-#' `as.Date("")` is `NA`. The helper downstream drops a 
+#' `as.Date("")` is `NA`. The helper downstream drops a
 #' bound only when it is `NULL`, so an `NA` would be
-#' added into the query as a literal string. `NA` must 
+#' added into the query as a literal string. `NA` must
 #' mean no bound", the same as `NULL`.
 #'
 #' @param x A single `Date`, `NA`, or `NULL`.
