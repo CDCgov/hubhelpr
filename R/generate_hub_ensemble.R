@@ -40,7 +40,7 @@ ensemble_by_target <- function(
 
   checkmate::assertSetEqual(
     colnames(weekly_forecasts),
-    names(forecasttools::cdc_hub_std_colnames),
+    forecasttools::cdc_hub_std_colnames,
     .var.name = "weekly_forecasts columns"
   )
 

@@ -173,7 +173,7 @@ empty_frame <- function(cols) {
     tibble::as_tibble()
 }
 
-std_forecast_cols <- names(forecasttools::cdc_hub_std_colnames)
+std_forecast_cols <- forecasttools::cdc_hub_std_colnames
 std_model_cols <- c("model_id", "designated", "target")
 
 test_that("ensemble_by_target() requires the model metadata columns", {
