@@ -164,3 +164,65 @@ test_that("ensemble covers the expected locations and targets", {
 
   expect_all_equal(quantile_counts$n_quantiles, 23L)
 })
+
+empty_frame <- function(cols) {
+  stats::setNames(
+    lapply(cols, \(x) character()),
+    cols
+  ) |>
+    tibble::as_tibble()
+}
+
+std_forecast_cols <- names(forecasttools::cdc_hub_std_colnames)
+std_model_cols <- c("model_id", "designated", "target")
+
+test_that("ensemble_by_target() requires the model metadata columns", {
+  for (missing_col in std_model_cols) {
+    expect_error(
+      ensemble_by_target(
+        weekly_models = empty_frame(setdiff(std_model_cols, missing_col)),
+        weekly_forecasts = empty_frame(std_forecast_cols),
+        target_name = "wk inc covid hosp",
+        ensemble_model_id = "CovidHub-ensemble"
+      ),
+      "weekly_models columns"
+    )
+  }
+})
+
+test_that("ensemble_by_target() requires exactly the hub forecast columns", {
+  for (missing_col in std_forecast_cols) {
+    expect_error(
+      ensemble_by_target(
+        weekly_models = empty_frame(std_model_cols),
+        weekly_forecasts = empty_frame(setdiff(std_forecast_cols, missing_col)),
+        target_name = "wk inc covid hosp",
+        ensemble_model_id = "CovidHub-ensemble"
+      ),
+      "weekly_forecasts columns"
+    )
+  }
+
+  expect_error(
+    ensemble_by_target(
+      weekly_models = empty_frame(std_model_cols),
+      weekly_forecasts = empty_frame(c(std_forecast_cols, "unexpected")),
+      target_name = "wk inc covid hosp",
+      ensemble_model_id = "CovidHub-ensemble"
+    ),
+    "weekly_forecasts columns"
+  )
+})
+
+test_that("ensemble_by_target() rejects non-quantile output types", {
+  expect_error(
+    ensemble_by_target(
+      weekly_models = empty_frame(std_model_cols),
+      weekly_forecasts = empty_frame(std_forecast_cols),
+      target_name = "wk inc covid hosp",
+      ensemble_model_id = "CovidHub-ensemble",
+      ensemble_output_type = "mean"
+    ),
+    "quantile"
+  )
+})
