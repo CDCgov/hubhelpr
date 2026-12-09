@@ -6,6 +6,11 @@
 - `get_hubverse_format_nhsn_data()` and `get_hubverse_format_nssp_data()` now require `as_of` to be a single, non-missing `Date` object. Defaults to today's date (convert character dates with `as.Date()` before calling these).
 - `generate_hub_baseline()` now errors when a baseline file for `reference_date` is present in the hub (instead of silently overwriting it). A new `overwrite_existing` argument (akin to the one in `generate_hub_ensemble()`), defaulting to `FALSE`, maintains status-quo behavior when `TRUE`.
 
+## New Features
+
+- `update_hub_target_data()` got `end_date_nhsn` and `end_date_nssp` arguments (`start_date_nhsn` and `start_date_nssp` already present). All of these are passed to `get_hubverse_format_*_data()` and are inputs in the `update-target-data` composite action, which provides the action with a way to handle date-range trimming (e.g.: NA-valued NSSP weeks that predate the addition of RSV).
+- A missing date bound now means "no bound". `get_hubverse_format_nhsn_data()` and `get_hubverse_format_nssp_data()` normalise an `NA` `start_date` or `end_date` to `NULL` before querying, so the composite action can actually pass `as.Date("")` for an unset input. A non-`Date` or multi-element bound still errors.
+
 ## Hubs & Infrastructure
 
 - The `update-target-data` composite action now documents its duplicate-run behaviour the same way `generate-baseline` and `generate-ensemble` do. All three already guard on `overwrite_existing`, which defaults to `FALSE` and fails the run rather than opening a duplicate pull request.
