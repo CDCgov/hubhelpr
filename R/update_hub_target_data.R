@@ -128,28 +128,21 @@ drop_leading_missing_observations <- function(
   )
 }
 
-#' Normalize an optional date bound and treat a missing
-#' value as no bound.
+#' Treat a missing value as no value.
 #'
-#' Callers that build a bound from user input can have
-#' an `NA` rather than `NULL` for "unset", since
-#' `as.Date("")` is `NA`. The helper downstream drops a
-#' bound only when it is `NULL`, so an `NA` would be
-#' added into the query as a literal string. `NA` must
-#' mean "no bound", the same as `NULL`.
+#' Callers that build a date bound from user input can
+#' have an `NA` rather than `NULL` for "unset", since
+#' `as.Date("")` is `NA`. The downstream helper
+#' drops a bound only when it is `NULL`, so an `NA`
+#' would be added into the query as a literal string.
+#' `NA` must mean "no bound", the same as `NULL`.
 #'
-#' @param x A single `Date`, `NA`, or `NULL`.
-#' @param .var.name Name of `x` to report in the error.
-#' @return `NULL` if `x` is `NULL` or `NA`, otherwise `x`.
-#' Errors if `x` is anything other than a single `Date`.
+#' @param x Value to check.
+#' @return `NULL` if `x` is a single `NA`, otherwise `x`
+#' unchanged.
 #' @noRd
-normalize_date_bound <- function(x, .var.name = checkmate::vname(x)) {
-  if (is.null(x) || (length(x) == 1L && is.na(x))) {
-    return(NULL)
-  }
-  checkmate::assert_date(x, len = 1, .var.name = .var.name)
-
-  return(x)
+na_to_null <- function(x) {
+  if (!is.null(x) && length(x) == 1L && is.na(x)) NULL else x
 }
 
 #' Get and format NHSN data for a given disease.
@@ -183,8 +176,8 @@ get_hubverse_format_nhsn_data <- function(
 ) {
   checkmate::assert_choice(disease, choices = c("covid", "rsv", "flu"))
   checkmate::assert_date(as_of, len = 1, any.missing = FALSE)
-  start_date <- normalize_date_bound(start_date)
-  end_date <- normalize_date_bound(end_date)
+  start_date <- na_to_null(start_date)
+  end_date <- na_to_null(end_date)
   hubverse_format_nhsn_data <- forecasttools::pull_data_cdc_gov_dataset(
     dataset = "nhsn_hrd_prelim",
     columns = get_nhsn_col_name(disease),
@@ -226,8 +219,8 @@ get_hubverse_format_nssp_data <- function(
 ) {
   checkmate::assert_choice(disease, choices = c("covid", "rsv", "flu"))
   checkmate::assert_date(as_of, len = 1, any.missing = FALSE)
-  start_date <- normalize_date_bound(start_date)
-  end_date <- normalize_date_bound(end_date)
+  start_date <- na_to_null(start_date)
+  end_date <- na_to_null(end_date)
 
   nssp_col_name <- get_nssp_col_name(disease)
 

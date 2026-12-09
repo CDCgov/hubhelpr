@@ -457,19 +457,16 @@ test_that("drop_leading_missing_observations drops only leading missing values p
 # `as.Date("")` is NA, which is how an unset bound
 # arrives from the composite action. NA must mean
 # "no bound", the same as NULL
-test_that("normalize_date_bound() treats NA as no bound", {
-  expect_null(normalize_date_bound(NULL))
-  expect_null(normalize_date_bound(as.Date(NA)))
-  expect_null(normalize_date_bound(as.Date("")))
-
-  bound <- as.Date("2026-08-01")
-  expect_identical(normalize_date_bound(bound), bound)
+test_that("na_to_null() treats a single NA as no value", {
+  expect_null(na_to_null(as.Date(NA)))
+  expect_null(na_to_null(as.Date("")))
 })
 
-test_that("normalize_date_bound() rejects non-Date bounds", {
-  expect_error(normalize_date_bound("2026-08-01"), "Date")
-  expect_error(
-    normalize_date_bound(as.Date(c("2026-08-01", "2026-08-08"))),
-    "length 1"
-  )
+test_that("na_to_null() passes everything else through unchanged", {
+  bound <- as.Date("2026-08-01")
+  expect_identical(na_to_null(bound), bound)
+  expect_null(na_to_null(NULL))
+
+  pair <- as.Date(c("2026-08-01", "2026-08-08"))
+  expect_identical(na_to_null(pair), pair)
 })
