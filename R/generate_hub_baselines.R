@@ -15,6 +15,11 @@
 #' error if there is excess latency; see
 #' [assert_data_up_to_date()].
 #' @param rng_seed Integer. Random seed for reproducibility.
+#' @param n_training Number of most recent observations
+#' per location used to train the baseline, passed to
+#' [epipredict::cdc_baseline_args_list()]. Default 52,
+#' one year of weekly data. Use `Inf` to train on the
+#' full available history.
 #' @return A data frame of baseline forecasts for the
 #' specified target.
 make_baseline_forecast <- function(
@@ -23,7 +28,8 @@ make_baseline_forecast <- function(
   target_label,
   reference_date,
   desired_max_time_value,
-  rng_seed
+  rng_seed,
+  n_training = 52L
 ) {
   checkmate::assertSubset(
     c("target_end_date", "location", "target", "observation"),
@@ -52,7 +58,6 @@ make_baseline_forecast <- function(
     target_label = target_label
   )
 
-  n_training <- 52L
   args_list <- epipredict::cdc_baseline_args_list(
     aheads = 1:4,
     nsims = 1e5,
@@ -147,6 +152,11 @@ make_baseline_forecast <- function(
 #' If FALSE (default), error in that case, since the
 #' existing baseline has (typically) already been
 #' reviewed and merged.
+#' @param n_training Number of most recent observations
+#' per location used to train the baseline. Default 52,
+#' one year of weekly data. Applies to every disease and
+#' target; use `Inf` to train on the full available
+#' history. See [make_baseline_forecast()].
 #' @return NULL. Writes baseline forecast file to hub's
 #' model-output directory.
 #' @export
@@ -157,9 +167,11 @@ generate_hub_baseline <- function(
   targets = NULL,
   as_of = "latest",
   output_format = "csv",
-  overwrite_existing = FALSE
+  overwrite_existing = FALSE,
+  n_training = 52L
 ) {
   checkmate::assert_choice(disease, choices = c("covid", "rsv"))
+  checkmate::assert_number(n_training, lower = 1)
   reference_date <- lubridate::as_date(reference_date)
   desired_max_time_value <- reference_date - lubridate::weeks(1)
   dow_supplied <- lubridate::wday(reference_date, week_start = 7, label = FALSE)
@@ -216,7 +228,8 @@ generate_hub_baseline <- function(
       target_label = target_label,
       reference_date = reference_date,
       desired_max_time_value = desired_max_time_value,
-      rng_seed = rng_seed
+      rng_seed = rng_seed,
+      n_training = n_training
     )
   }) |>
     dplyr::bind_rows()

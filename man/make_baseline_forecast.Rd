@@ -11,7 +11,8 @@ make_baseline_forecast(
   target_label,
   reference_date,
   desired_max_time_value,
-  rng_seed
+  rng_seed,
+  n_training = 52L
 )
 }
 \arguments{
@@ -34,6 +35,12 @@ error if there is excess latency; see
 \code{\link[=assert_data_up_to_date]{assert_data_up_to_date()}}.}
 
 \item{rng_seed}{Integer. Random seed for reproducibility.}
+
+\item{n_training}{Number of most recent observations
+per location used to train the baseline, passed to
+\code{\link[epipredict:cdc_baseline_args_list]{epipredict::cdc_baseline_args_list()}}. Default 52,
+one year of weekly data. Use \code{Inf} to train on the
+full available history.}
 }
 \value{
 A data frame of baseline forecasts for the
