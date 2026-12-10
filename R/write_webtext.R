@@ -111,7 +111,7 @@ check_hospital_reporting_rate <- function(
     )
     reporting_rate_flag <- glue::glue(
       "The following jurisdictions had <80% of hospitals reporting for ",
-      "the most recent week: {location_list}. ",
+      "the most recent week: Hospital Admissions: {location_list}. ",
       "Lower reporting rates could impact forecast validity. Percent ",
       "of hospitals reporting is calculated based on the number of active ",
       "hospitals reporting complete data to NHSN for a given reporting week."
@@ -143,24 +143,21 @@ load_webtext_template <- function() {
 
 #' Compute the forecast change direction text.
 #'
-#' Compares the forecast median to the last reported value
-#' and returns a human-readable direction string.
-#'
 #' @param forecast_value Numeric, the forecast median value.
 #' @param last_reported_value Numeric, the last reported
 #' observed value.
 #'
-#' @return Character string: "a decrease", "an increase",
-#' or "a similar level".
+#' @return Character string: "decrease to", "increase to",
+#' or "remain at".
 #' @noRd
 compute_change_direction <- function(
   forecast_value,
   last_reported_value
 ) {
   dplyr::case_when(
-    forecast_value < last_reported_value ~ "a decrease",
-    forecast_value > last_reported_value ~ "an increase",
-    .default = "a similar level"
+    forecast_value < last_reported_value ~ "decrease to",
+    forecast_value > last_reported_value ~ "increase to",
+    .default = "remain at"
   )
 }
 
@@ -248,8 +245,8 @@ compute_target_webtext_values <- function(
     dplyr::pull(.data$team_model_text)
 
   median_value <- format_forecast(target_ensemble$quantile_0.5)
-  lower_value <- format_forecast(target_ensemble$quantile_0.025)
-  upper_value <- format_forecast(target_ensemble$quantile_0.975)
+  lower_value <- format_forecast(target_ensemble$`quantile_0.10`)
+  upper_value <- format_forecast(target_ensemble$`quantile_0.90`)
 
   last_reported_target_data <- target_data |>
     dplyr::filter(
@@ -293,8 +290,8 @@ compute_target_webtext_values <- function(
     ),
     c(
       paste0(target_type, "_median"),
-      paste0(target_type, "_lower95"),
-      paste0(target_type, "_upper95"),
+      paste0(target_type, "_lower80"),
+      paste0(target_type, "_upper80"),
       paste0(target_type, "_change_direction"),
       paste0(target_type, "_last_reported"),
       paste0(target_type, "_target_start_date"),
