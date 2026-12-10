@@ -12,7 +12,8 @@ generate_hub_baseline(
   targets = NULL,
   as_of = "latest",
   output_format = "csv",
-  overwrite_existing = FALSE
+  overwrite_existing = FALSE,
+  n_training = 52L
 )
 }
 \arguments{
@@ -41,6 +42,12 @@ for \code{reference_date} is already present in the hub.
 If FALSE (default), error in that case, since the
 existing baseline has (typically) already been
 reviewed and merged.}
+
+\item{n_training}{Number of most recent observations
+per location used to train the baseline. Default 52,
+one year of weekly data. Applies to every disease and
+target; use \code{Inf} to train on the full available
+history. See \code{\link[=make_baseline_forecast]{make_baseline_forecast()}}.}
 }
 \value{
 NULL. Writes baseline forecast file to hub's
