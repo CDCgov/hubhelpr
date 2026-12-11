@@ -19,6 +19,33 @@ It provides functions for:
 
 The full function reference can be found at <https://cdcgov.github.io/hubhelpr/>.
 
+## Hub Connectivity
+
+Three public repositories depend on: `hubhelpr`.
+
+```mermaid
+flowchart TB
+    PKG["<b>R package</b><br/>generate_hub_baseline()<br/>generate_hub_ensemble()<br/>update_hub_target_data()<br/>write_webtext()"]
+    ACT["<b>actions/</b><br/>7 composite actions"]
+
+    COVID["<b>covid19-forecast-hub</b><br/>model-output/ target-data/"]
+    RSV["<b>rsv-forecast-hub</b><br/>model-output/ target-data/"]
+    REPORTS["<b>cfa-forecast-hub-reports</b><br/>weekly-summaries/ config/"]
+
+    PKG -.->|"installed by setup-hubhelpr"| ACT
+
+    ACT -->|"update-target-data, generate-baseline,<br/>generate-ensemble, check-authorized-users,<br/>s3-bucket-upload"| COVID
+    ACT -->|"same five actions"| RSV
+    ACT -->|"generate-viz-data"| REPORTS
+
+    COVID ==>|"covid-ensemble-added"| REPORTS
+    RSV ==>|"rsv-ensemble-added"| REPORTS
+
+    REPORTS -.->|"config/&lt;hub&gt;/*.toml read back<br/>via hub_reports_path"| PKG
+```
+
+N.B.: base lines are workflow invocations, bold lines are `repository_dispatch` events, and dotted lines are code & configuration dependencies.
+
 ## GitHub Actions
 
 Most hub maintenance runs through the composite actions in [`actions/`](actions/).
@@ -31,6 +58,7 @@ Most hub maintenance runs through the composite actions in [`actions/`](actions/
 | `generate-ensemble` | generate ensemble forecasts and open a PR (errors instead if an ensemble for the reference date is already in the hub, unless `overwrite_existing: "true"`) |
 | `check-authorized-users` | validate PR changes for auto-approval |
 | `generate-viz-data` | generate weekly visualization data files and open a PR |
+| `s3-bucket-upload` | upload hub contents to a hubverse-format AWS S3 bucket |
 
 ```yaml
 - uses: cdcgov/hubhelpr/actions/setup-hubhelpr@main
