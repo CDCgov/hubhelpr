@@ -19,6 +19,12 @@
 
 - `generate_hub_baseline()` now trains the baseline model on the 52 most recent weeks of data per location rather than the full available history, via an `n_training` argument passed through to `make_baseline_forecast()` and on to `epipredict::cdc_baseline_args_list()` (default here is `Inf`). This applies to both diseases (`"covid"` and `"rsv"`) and to every target. Set `n_training = Inf` to restore the previous behaviour.
 
+## Reports
+
+- The webtext now reports **80%** prediction intervals rather than 95%. The ED visits paragraph is split into two sentences, following the new template; the hospital admissions paragraph gains the same `(median; 80% PI: L-U)` label. "What does the figure show?" becomes "What does the timeseries show?".
+- `*_map_data.csv` gains four columns: `quantile_0.10`, `quantile_0.90` and their `_rounded` versions.
+- `compute_change_direction()` (internal) now returns "increase to", "decrease to" and "remain at" instead of "an increase", "a decrease" and "a similar level".
+
 ## Performance
 
 - `get_hub_supported_targets()` now reads target names from `tasks.json` instead of expanding the full model output grid for every round, making it roughly 500-1000x faster depending on the hub (on `covid19-forecast-hub`, 8.3s to 0.008s). It returns the same targets as before. This matters because it is called by `generate_hub_baseline()`, `generate_hub_ensemble()`, `write_webtext()`, the model designation functions, and the location exclusion functions.
