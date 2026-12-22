@@ -19,6 +19,10 @@ HUB_URLS <- c(
 
 HUB_SPARSE_PATHS <- c("model-metadata", "hub-config")
 
+email_errata <- c(
+  "bwp@goole.com" = "bwp@google.com"
+)
+
 #' Clone hub repository metadata.
 #'
 #' @param hub_url character, URL of a hub repository.
@@ -47,19 +51,22 @@ clone_hub_metadata <- function(hub_url, hub_path) {
 #' Pull contributor email addresses out of a hub's model metadata.
 #'
 #' @param hub_path character, path to a hub root containing `model-metadata/`.
-#' @return character vector of addresses, lowercased, de-duplicated, and
-#' sorted.
+#' @return character vector of addresses, lowercased, corrected against
+#' `email_errata`, de-duplicated, and sorted.
 hub_contact_emails <- function(hub_path) {
   metadata <- suppressWarnings(hubData::load_model_metadata(hub_path))
-  metadata$model_contributors |>
+  emails <- metadata$model_contributors |>
     unlist(recursive = FALSE) |>
     purrr::map_chr("email", .default = NA_character_) |>
     trimws() |>
     tolower() |>
     purrr::discard(is.na) |>
-    purrr::keep(nzchar) |>
-    unique() |>
-    sort()
+    purrr::keep(nzchar)
+
+  corrected <- emails %in% names(email_errata)
+  emails[corrected] <- unname(email_errata[emails[corrected]])
+
+  return(sort(unique(emails)))
 }
 
 #' Write a contact list for every hub in `HUB_URLS`.
