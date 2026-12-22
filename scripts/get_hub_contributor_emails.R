@@ -20,7 +20,6 @@ HUB_URLS <- c(
 HUB_SPARSE_PATHS <- c("model-metadata", "hub-config")
 
 email_errata <- c(
-  "reichn@xwf.google.com" = "reichn@google.com",
   "bwp@goole.com" = "bwp@google.com"
 )
 
