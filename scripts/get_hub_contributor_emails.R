@@ -74,10 +74,13 @@ models_submitting_since <- function(hub_path, cutoff) {
   return(
     tibble::tibble(path = paths) |>
       dplyr::mutate(
-        date = as.Date(substr(basename(.data$path), 1, 10), format = "%Y-%m-%d")
+        date = .data$path |>
+          fs::path_file() |>
+          stringr::str_sub(1, 10) |>
+          lubridate::ymd(quiet = TRUE)
       ) |>
       dplyr::filter(!is.na(.data$date), .data$date >= !!cutoff) |>
-      dplyr::mutate(model = basename(dirname(.data$path))) |>
+      dplyr::mutate(model = .data$path |> fs::path_dir() |> fs::path_file()) |>
       dplyr::distinct(.data$model) |>
       dplyr::pull("model")
   )
@@ -120,10 +123,14 @@ make_hub_contact_lists <- function(output_dir = ".") {
     hub_path <- withr::local_tempdir()
     clone_hub_metadata(hub_url, hub_path)
     emails <- hub_contact_emails(hub_path)
-    output_path <- file.path(output_dir, paste0(hub, "_contacts.txt"))
+    output_path <- fs::path(
+      output_dir,
+      glue::glue("{hub}_contacts"),
+      ext = "txt"
+    )
     writeLines(emails, output_path)
     cli::cli_alert_success(
-      "{hub}: {length(emails)} address{?es} in {.file {normalizePath(output_path)}}"
+      "{hub}: {length(emails)} address{?es} in {.file {fs::path_abs(output_path)}}"
     )
     emails
   })
