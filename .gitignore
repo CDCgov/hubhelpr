@@ -389,3 +389,7 @@ docs/site/
 /.quarto/
 /test_files/
 .DS_Store
+
+# Email list contacts
+covid_contacts.txt
+rsv_contacts.txt
