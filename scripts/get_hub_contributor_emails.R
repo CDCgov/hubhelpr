@@ -71,8 +71,16 @@ models_submitting_since <- function(hub_path, cutoff) {
     ),
     stdout = TRUE
   )
-  dates <- as.Date(substr(basename(paths), 1, 10), format = "%Y-%m-%d")
-  return(unique(basename(dirname(paths))[!is.na(dates) & dates >= cutoff]))
+  return(
+    tibble::tibble(path = paths) |>
+      dplyr::mutate(
+        date = as.Date(substr(basename(.data$path), 1, 10), format = "%Y-%m-%d")
+      ) |>
+      dplyr::filter(!is.na(.data$date), .data$date >= !!cutoff) |>
+      dplyr::mutate(model = basename(dirname(.data$path))) |>
+      dplyr::distinct(.data$model) |>
+      dplyr::pull("model")
+  )
 }
 
 
@@ -87,7 +95,7 @@ hub_contact_emails <- function(hub_path) {
   cutoff <- Sys.Date() - lubridate::weeks(SUBMISSION_WINDOW_WEEKS)
   active <- models_submitting_since(hub_path, cutoff)
   dropped <- setdiff(metadata$model_id, active)
-  metadata <- metadata[metadata$model_id %in% active, , drop = FALSE]
+  metadata <- dplyr::filter(metadata, .data$model_id %in% !!active)
   cli::cli_alert_info(
     "{length(active)} active model{?s}; dropped {length(dropped)} with no submission since {format(cutoff)}."
   )
